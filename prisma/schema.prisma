@@ -8,8 +8,10 @@ datasource db {
 }
 
 enum Role {
+  SUPER_ADMIN
   ADMIN
   KADER
+  USER
 }
 
 enum JenisKelamin {
