@@ -15,7 +15,7 @@ export type ApiUser = {
   id: string;
   name: string;
   email: string;
-  role: 'ADMIN' | 'SUPER_ADMIN' | 'USER';
+  role: 'SUPER_ADMIN' | 'ADMIN' | 'KADER' | 'USER';
 };
 
 export type Category = 'BALITA' | 'IBU_HAMIL' | 'LANSIA';
