@@ -84,24 +84,12 @@ const apiBaseUrl =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '') ??
   'http://localhost:4000/api';
 
-// Mengambil token JWT yang tersimpan
-function getToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('jwt_token');
-}
+// Tidak lagi menggunakan JWT localStorage.
+// Autentikasi menggunakan HTTP-only cookie dari backend.
 
-// Menyimpan token JWT
-function saveToken(token: string): void {
-  if (typeof window !== 'undefined') {
-    localStorage.setItem('jwt_token', token);
-  }
-}
-
-// Menghapus token JWT saat logout
 export function removeToken(): void {
-  if (typeof window !== 'undefined') {
-    localStorage.removeItem('jwt_token');
-  }
+  // Tidak ada token lokal yang perlu dihapus.
+  // Logout dilakukan melalui endpoint backend.
 }
 
 export async function apiRequest<T>(
@@ -109,27 +97,28 @@ export async function apiRequest<T>(
   options: RequestInit = {},
 ): Promise<ApiResponse<T>> {
   let response: Response;
+
   const headers = new Headers(options.headers);
 
   if (options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
-  // Mengirim token JWT pada request berikutnya
-  const token = getToken();
-
-  if (token && !headers.has('Authorization')) {
-    headers.set('Authorization', `Bearer ${token}`);
-  }
-
   try {
-    response = await fetch(`${apiBaseUrl}${path}`, {
-      ...options,
-      credentials: 'include',
-      headers,
-    });
+    response = await fetch(
+      `${apiBaseUrl}${path.startsWith('/') ? path : `/${path}`}`,
+      {
+        ...options,
+        credentials: 'include',
+        headers,
+        cache: 'no-store',
+      },
+    );
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') {
+    if (
+      error instanceof DOMException &&
+      error.name === 'AbortError'
+    ) {
       throw error;
     }
 
@@ -140,8 +129,6 @@ export async function apiRequest<T>(
 
   const result = (await response.json().catch(() => null)) as
     | (ApiResponse<T> & {
-        token?: string;
-        data?: T & { token?: string };
         details?: Array<{ message: string }>;
       })
     | null;
@@ -155,16 +142,6 @@ export async function apiRequest<T>(
       detail || result?.message || 'Permintaan gagal',
       response.status,
     );
-  }
-
-  // Menyimpan token jika backend mengirimkannya
-  const receivedToken = result.token ?? result.data?.token;
-
-  if (
-    typeof receivedToken === 'string' &&
-    receivedToken.length > 0
-  ) {
-    saveToken(receivedToken);
   }
 
   return result;
