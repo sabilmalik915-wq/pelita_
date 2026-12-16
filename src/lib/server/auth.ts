@@ -1,4 +1,4 @@
-﻿
+
 import { cookies } from 'next/headers';
 import { SignJWT, jwtVerify } from 'jose';
 import { Role } from '@prisma/client';
@@ -19,14 +19,14 @@ function secretKey() {
 
   if (!secret || secret.length < 32) {
     throw new Error(
-      'JWT_SECRET must be configured with at least 32 characters',
+      'JWT_SECRET must be configured with at least 32 characters'
     );
   }
 
   return new TextEncoder().encode(secret);
 }
 
-// Membuat token session
+// Generate JWT session
 export async function createSessionToken(user: SessionUser) {
   return new SignJWT({
     email: user.email,
@@ -40,7 +40,7 @@ export async function createSessionToken(user: SessionUser) {
     .sign(secretKey());
 }
 
-// Mengambil user yang sedang login
+// Get current authenticated user
 export async function currentUser() {
   const cookieStore = await cookies();
   const token = cookieStore.get(sessionCookieName)?.value;
@@ -82,7 +82,7 @@ export async function currentUser() {
   }
 }
 
-// Memeriksa autentikasi dan hak akses
+// Require authenticated user
 export async function requireUser(roles?: Role[]) {
   const user = await currentUser();
 
@@ -94,9 +94,7 @@ export async function requireUser(roles?: Role[]) {
           success: false,
           message: 'Authentication required',
         },
-        {
-          status: 401,
-        },
+        { status: 401 }
       ),
     };
   }
@@ -109,9 +107,7 @@ export async function requireUser(roles?: Role[]) {
           success: false,
           message: 'Insufficient permissions',
         },
-        {
-          status: 403,
-        },
+        { status: 403 }
       ),
     };
   }
@@ -122,10 +118,11 @@ export async function requireUser(roles?: Role[]) {
   };
 }
 
+// Cookie configuration
 export const sessionCookieOptions = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax' as const,
+  secure: true,
+  sameSite: 'none' as const,
   path: '/',
   maxAge: sessionDurationSeconds,
 };
