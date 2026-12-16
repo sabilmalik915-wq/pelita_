@@ -1,32 +1,35 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 
-const allowedOrigins = [
-  'https://pelita-60bvh4fes-sabilmalik915-wqs-projects.vercel.app',
+function isAllowedOrigin(origin: string | null): boolean {
+  if (!origin) return false;
 
-  // Tambahkan URL frontend production jika sudah tersedia.
-  // 'https://pelita-admin.vercel.app',
-];
+  try {
+    const url = new URL(origin);
 
-const allowedMethods = [
-  'GET',
-  'POST',
-  'PUT',
-  'PATCH',
-  'DELETE',
-  'OPTIONS',
-];
+    if (url.protocol !== 'https:') {
+      return false;
+    }
+
+    return /^pelita-[a-z0-9]+-sabilmalik915-wqs-projects\.vercel\.app$/.test(
+      url.hostname
+    );
+  } catch {
+    return false;
+  }
+}
 
 export function middleware(request: NextRequest) {
   const origin = request.headers.get('origin');
 
-  const isAllowedOrigin =
-    origin !== null && allowedOrigins.includes(origin);
+  const allowed = isAllowedOrigin(origin);
 
-  // Handle browser preflight request
+  // Handle preflight request
   if (request.method === 'OPTIONS') {
-    if (!isAllowedOrigin) {
-      return new NextResponse(null, { status: 403 });
+    if (!allowed || !origin) {
+      return new NextResponse(null, {
+        status: 403,
+      });
     }
 
     const response = new NextResponse(null, {
@@ -45,7 +48,7 @@ export function middleware(request: NextRequest) {
 
     response.headers.set(
       'Access-Control-Allow-Methods',
-      allowedMethods.join(', ')
+      'GET, POST, PUT, PATCH, DELETE, OPTIONS'
     );
 
     response.headers.set(
@@ -65,7 +68,7 @@ export function middleware(request: NextRequest) {
 
   const response = NextResponse.next();
 
-  if (isAllowedOrigin) {
+  if (allowed && origin) {
     response.headers.set(
       'Access-Control-Allow-Origin',
       origin
