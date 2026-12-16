@@ -14,6 +14,7 @@ type SessionUser = {
   role: Role;
 };
 
+// JWT Secret
 function secretKey() {
   const secret = process.env.JWT_SECRET;
 
@@ -43,16 +44,26 @@ export async function createSessionToken(user: SessionUser) {
 // Get current authenticated user
 export async function currentUser() {
   const cookieStore = await cookies();
+
   const token = cookieStore.get(sessionCookieName)?.value;
 
   if (!token) return null;
 
   try {
-    const { payload } = await jwtVerify(token, secretKey());
+    const { payload } = await jwtVerify(
+      token,
+      secretKey(),
+      {
+        algorithms: ['HS256'],
+      }
+    );
 
+    // All valid database roles
     const validRoles: Role[] = [
+      Role.SUPER_ADMIN,
       Role.ADMIN,
       Role.KADER,
+      Role.USER,
     ];
 
     if (
@@ -82,7 +93,7 @@ export async function currentUser() {
   }
 }
 
-// Require authenticated user
+// Require authenticated user and check permissions
 export async function requireUser(roles?: Role[]) {
   const user = await currentUser();
 
@@ -94,11 +105,14 @@ export async function requireUser(roles?: Role[]) {
           success: false,
           message: 'Authentication required',
         },
-        { status: 401 }
+        {
+          status: 401,
+        }
       ),
     };
   }
 
+  // Check role permissions
   if (roles && !roles.includes(user.role)) {
     return {
       user: null,
@@ -107,7 +121,9 @@ export async function requireUser(roles?: Role[]) {
           success: false,
           message: 'Insufficient permissions',
         },
-        { status: 403 }
+        {
+          status: 403,
+        }
       ),
     };
   }
