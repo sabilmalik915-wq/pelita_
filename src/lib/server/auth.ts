@@ -52,8 +52,7 @@ export async function currentUser() {
 
     const validRoles: Role[] = [
       Role.ADMIN,
-      Role.SUPER_ADMIN,
-      Role.USER,
+      Role.KADER,
     ];
 
     if (
