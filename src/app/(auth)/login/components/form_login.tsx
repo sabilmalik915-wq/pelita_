@@ -37,6 +37,10 @@ export default function LoginPage() {
         '/auth/login',
         {
           method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
           body: JSON.stringify({
             email,
             password,
@@ -58,6 +62,7 @@ export default function LoginPage() {
         try {
           await apiRequest<null>('/auth/logout', {
             method: 'POST',
+            credentials: 'include',
           });
         } catch {
           // Pesan penolakan tetap ditampilkan.
@@ -87,6 +92,7 @@ export default function LoginPage() {
       try {
         await apiRequest<null>('/auth/logout', {
           method: 'POST',
+          credentials: 'include',
         });
       } catch {
         // Tetap menampilkan pesan akses ditolak.
